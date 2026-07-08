@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AntiGravity - Cyber Threat Intelligence Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-accent">Anti</span>Gravity
+                <span class="logo-subtitle">CTI Engine v4.0</span>
+            </div>
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="overview">
+                    <span class="nav-icon">📊</span> 대시보드 개요
+                </button>
+                <button class="nav-item" data-tab="iocs">
+                    <span class="nav-icon">🛡️</span> 수집 지표 대장
+                </button>
+                <button class="nav-item" data-tab="reports">
+                    <span class="nav-icon">📰</span> 인텔리전스 보고서
+                </button>
+                <button class="nav-item" data-tab="recall">
+                    <span class="nav-icon">🚨</span> 긴급 회수 통제
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <p>System Status: <span class="status-indicator online"></span> Active</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <h1>Cyber Threat Intelligence Dashboard</h1>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btn-refresh">🔄 새로고침</button>
+                </div>
+            </header>
+
+            <!-- Tab: Overview -->
+            <section class="tab-content active" id="tab-overview">
+                <!-- Metrics Panel -->
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-info">
+                            <span class="metric-label">수집 보고서</span>
+                            <span class="metric-value" id="metric-reports">0</span>
+                        </div>
+                        <div class="metric-icon blue">📰</div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-info">
+                            <span class="metric-label">탐지/차단 승인 (Approved)</span>
+                            <span class="metric-value text-success" id="metric-approved">0</span>
+                        </div>
+                        <div class="metric-icon green">🛡️</div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-info">
+                            <span class="metric-label">격리 대상 (Quarantined)</span>
+                            <span class="metric-value text-warning" id="metric-quarantined">0</span>
+                        </div>
+                        <div class="metric-icon amber">⚠️</div>
+                    </div>
+                    <div class="metric-card glass">
+                        <div class="metric-info">
+                            <span class="metric-label">반려/만료 지표 (Rejected/Expired)</span>
+                            <span class="metric-value text-danger" id="metric-rejected">0</span>
+                        </div>
+                        <div class="metric-icon red">❌</div>
+                    </div>
+                </div>
+
+                <!-- Recent Activities & High Priority Threats -->
+                <div class="content-row">
+                    <div class="panel glass flex-2">
+                        <h2>최근 탐지 지표 현황</h2>
+                        <div class="table-container">
+                            <table class="data-table" id="table-recent-iocs">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>지표 구분</th>
+                                        <th>지표 값 (Normal)</th>
+                                        <th>컨텍스트</th>
+                                        <th>Vetting 점수</th>
+                                        <th>상태</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="6" class="text-center">데이터 로딩 중...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="panel glass flex-1">
+                        <h2>위협 행위자 Watchlist</h2>
+                        <div class="actor-list" id="list-watchlist-actors">
+                            <div class="actor-item">
+                                <span class="actor-name">Kimsuky</span>
+                                <span class="badge priority-1">Priority 1</span>
+                            </div>
+                            <div class="actor-item">
+                                <span class="actor-name">Lazarus</span>
+                                <span class="badge priority-1">Priority 1</span>
+                            </div>
+                            <div class="actor-item">
+                                <span class="actor-name">Volt Typhoon</span>
+                                <span class="badge priority-2">Priority 2</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: IoC Register -->
+            <section class="tab-content" id="tab-iocs">
+                <div class="panel glass">
+                    <div class="panel-header">
+                        <h2>전체 수집 지표 대장</h2>
+                        <div class="filter-bar">
+                            <select id="filter-scope" class="form-select">
+                                <option value="all">모든 구분</option>
+                                <option value="ip">IP</option>
+                                <option value="domain">Domain</option>
+                                <option value="url">URL</option>
+                                <option value="hash">Hash</option>
+                            </select>
+                            <select id="filter-status" class="form-select">
+                                <option value="all">모든 상태</option>
+                                <option value="approved_detect">approved_detect</option>
+                                <option value="approved_block">approved_block</option>
+                                <option value="quarantined">quarantined</option>
+                                <option value="rejected">rejected</option>
+                                <option value="expired">expired</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="table-all-iocs">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>구분</th>
+                                    <th>지표값 (정규형)</th>
+                                    <th>원본 표현 (Defanged)</th>
+                                    <th>컨텍스트</th>
+                                    <th>Vetting 점수</th>
+                                    <th>만료 시점</th>
+                                    <th>상태</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="8" class="text-center">데이터 로딩 중...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Threat Reports -->
+            <section class="tab-content" id="tab-reports">
+                <div class="panel glass">
+                    <h2>수집 CTI 보고서 목록</h2>
+                    <div class="table-container">
+                        <table class="data-table" id="table-reports-list">
+                            <thead>
+                                <tr>
+                                    <th>보고서 ID</th>
+                                    <th>제목</th>
+                                    <th>발행처</th>
+                                    <th>위협 유형</th>
+                                    <th>귀속 행위자</th>
+                                    <th>위험 심각도</th>
+                                    <th>연관도 점수</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="7" class="text-center">데이터 로딩 중...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Recall -->
+            <section class="tab-content" id="tab-recall">
+                <div class="panel glass max-w-600">
+                    <h2>긴급 비상 회수 통제 (Emergency Recall)</h2>
+                    <p class="description">
+                        오탐이 확인되었거나, 신뢰할 수 없는 오정보 배포 시 특정 IoC ID 혹은 유입 소스(source_id) 전체를 즉시 격리/회수 처리합니다.
+                    </p>
+                    <form id="form-recall" class="form-grid">
+                        <div class="form-group">
+                            <label for="recall-type">회수 대상 구분</label>
+                            <select id="recall-type" class="form-select">
+                                <option value="ioc">단일 지표 ID (IOC-000001)</option>
+                                <option value="source">보고서 출처 ID (source_id)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="recall-target">대상 식별자 입력</label>
+                            <input type="text" id="recall-target" class="form-input" placeholder="식별자를 정확히 입력하세요" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger">🚨 긴급 회수 명령 전송</button>
+                    </form>
+                    <div id="recall-status-msg" class="alert-box hide"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/app.js"></script>
+</body>
+</html>

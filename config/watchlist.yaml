@@ -1,0 +1,24 @@
+# priority: 1(최상) ~ 3. Vetting watchlist_bonus와 데일리 정렬에 우선순위 반영.
+groups:
+  # ── 중국 연계 (priority 1 — 사용자 관심 최상위)
+  - {canonical: Volt Typhoon,  mitre_id: G1017, priority: 1, aliases: [Vanguard Panda, BRONZE SILHOUETTE, Insidious Taurus]}
+  - {canonical: Flax Typhoon,  priority: 1, aliases: [Ethereal Panda, RedJuliett]}
+  - {canonical: Salt Typhoon,  priority: 1, aliases: [GhostEmperor, FamousSparrow, Earth Estries]}
+  - {canonical: APT41,         mitre_id: G0096, priority: 2, aliases: [Wicked Panda, BARIUM, Brass Typhoon]}
+  - {canonical: APT31,         mitre_id: G0128, priority: 2, aliases: [Zirconium, Judgment Panda, Violet Typhoon]}
+  # ── DPRK 연계 (priority 2)
+  - {canonical: Lazarus Group, mitre_id: G0032, priority: 2, aliases: [HIDDEN COBRA, Labyrinth Chollima, Diamond Sleet]}
+  - {canonical: Kimsuky,       mitre_id: G0094, priority: 2, aliases: [Velvet Chollima, Emerald Sleet, THALLIUM, Larva-24005]}
+  - {canonical: APT37,         mitre_id: G0067, priority: 3, aliases: [Reaper, ScarCruft, Ricochet Chollima]}
+  - {canonical: Andariel,      mitre_id: G0138, priority: 3, aliases: [Onyx Sleet, Silent Chollima]}
+
+# covert network(ORB/봇넷)는 그룹이 아닌 '인프라 개체' — MITRE Groups 정규화(D4) 대상 밖.
+# entity_type=covert_network로 별도 추적하며 연관 그룹에 링크.
+covert_networks:
+  - {canonical: KV-Botnet,    priority: 1, linked_groups: [Volt Typhoon], aliases: [JDYFJ Botnet, JDY cluster],
+     node_profile: "EoL SOHO 라우터(Cisco RV, NetGear ProSAFE, DrayTek), IP 카메라"}
+  - {canonical: Raptor Train, priority: 1, linked_groups: [Flax Typhoon], operator: Integrity Technology Group,
+     node_profile: "SOHO 라우터, IoT(웹캠·DVR), 방화벽, NAS"}
+  - {canonical: ORB-networks-generic, priority: 1, aliases: [SPACEHOP, FLORAHOX],
+     note: "Mandiant 명명 ORB 계열 — 보고서별 명칭 편차 큼, unmapped 보존 우선"}
+# 규칙: MITRE 미등재 명칭은 alias_status=unmapped로 자동 보존 (D4). mitre_id 미기재 그룹은 이름 기반 매칭으로 운용.

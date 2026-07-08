@@ -1,0 +1,30 @@
+{
+  "type": "bundle",
+  "id": "bundle--6afa0a05-431c-4990-b86b-0f870d77eab3",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--22528517-c0c0-4fc2-9d8c-f740856aabb9",
+      "name": "CTI Auto Ingestion System",
+      "identity_class": "organization"
+    },
+    {
+      "type": "indicator",
+      "spec_version": "2.1",
+      "id": "indicator--b3bbeb3a-5f39-4a88-8602-61b40f3c2c7b",
+      "created_by_ref": "identity--22528517-c0c0-4fc2-9d8c-f740856aabb9",
+      "created": "2026-07-07T10:08:26Z",
+      "modified": "2026-07-07T10:08:26Z",
+      "name": "Indicator for lian-group-c2.com",
+      "description": "Vetted CTI indicator, score: 80.0",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern": "[domain-name:value = 'lian-group-c2.com']",
+      "pattern_type": "stix",
+      "pattern_version": "2.1",
+      "valid_from": "2026-07-07T00:00:00Z"
+    }
+  ]
+}

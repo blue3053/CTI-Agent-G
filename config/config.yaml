@@ -1,0 +1,103 @@
+timezone: Asia/Seoul
+schedule:
+  daily: "0 6 * * *"
+  weekly: "0 7 * * 1"
+  lifecycle: "30 6 * * *"      # 데일리 직후
+  cohort: "0 8 1 * *"          # 매월 1일
+
+llm:
+  analysis_model: gemini-3.5-flash     # Gemini 3.5 Flash (High) 적용
+  extract_model: gemini-3.5-flash      # Gemini 3.5 Flash (High) 적용. 교체 판정 기준: 원문 대조 100% + 분류 정확도 ≥90%
+  summary_model: gemini-3.5-flash      # Gemini 3.5 Flash (High) 적용
+  embedding_model: text-embedding-004  # dedup 유사도용. 프로바이더 교체 시 이 키만 변경
+  max_retries: 2
+  # 모델 선정 원칙: 분석·추출 오류는 코드 검증층(원문 대조·스키마·Vetting)이 차단하므로
+  # 고성능 Flash 계열(Gemini 3.5 Flash (High))을 유지하는 것이 기본 정책
+
+secrets:                        # 값은 config에 절대 기재 금지 — 환경변수(.env)에서 로드
+  env_vars: [GEMINI_API_KEY, VOYAGE_API_KEY, OTX_API_KEY, GITHUB_TOKEN, NVD_API_KEY]
+  # GITHUB_TOKEN: structured_ioc_sources rate limit 회피용 (무인증 60req/h → 인증 5000req/h)
+  # NVD_API_KEY: 선택 (무키 시 rate limit 낮음)
+
+db:
+  sqlite_path: "src/db/cti.db"
+
+sources:                        # Tier-1 전용 (D1). tier 필드는 확장 대비 유지
+  feeds:
+    - {id: cisa_kev,  name: CISA KEV,        type: json, url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"}
+    - {id: cisa_adv,  name: CISA Advisories,  type: rss,  url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"}
+    - {id: nvd,       name: NVD Recent,       type: api,  url: "https://services.nvd.nist.gov/rest/json/cves/2.0", params: {window_hours: 48}}
+    - {id: unit42,    name: Unit 42,          type: rss,  url: "https://unit42.paloaltonetworks.com/feed/"}
+    - {id: talos,     name: Cisco Talos,      type: rss,  url: "https://blog.talosintelligence.com/rss/"}
+    - {id: securelist,name: Securelist,       type: rss,  url: "https://securelist.com/feed/"}
+    - {id: asec,      name: AhnLab ASEC,      type: rss,  url: "https://asec.ahnlab.com/ko/feed/"}
+    - {id: mandiant,  name: Mandiant,         type: rss,  url: "https://cloud.google.com/blog/topics/threat-intelligence/rss"}
+    - {id: ncsc_mar,  name: NCSC-UK Reports & MAR, type: rss, url: "https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml", fallback_crawl: "https://www.ncsc.gov.uk/section/keep-up-to-date/malware-analysis-reports"}
+      # NCSC MAR은 귀속을 의도적으로 배제 — attribution은 별도 advisory에서 보강, 기본 unknown
+    - {id: lumen_bll, name: Lumen Black Lotus Labs, type: rss, url: "https://blog.lumen.com/feed/"}
+      # v4.2: KV-Botnet/JDY/Raptor Train 추적의 원천 소스 — covert network 우선순위에 따른 추가
+    # 추가 소스는 id 중복 없이 등록. 도메인은 아래 whitelist에도 반영
+  search:
+    enabled: true
+    domain_whitelist: [unit42.paloaltonetworks.com, blog.talosintelligence.com, securelist.com, asec.ahnlab.com, cloud.google.com, cisa.gov, s2w.inc, hunt.io, sekoia.io, ncsc.gov.uk, cert.ssi.gouv.fr, volexity.com, welivesecurity.com, blogs.jpcert.or.jp, blog.lumen.com]
+    queries: ["actively exploited vulnerability", "new campaign IoC", "{watchlist_group} campaign",
+              "ORB network covert relay", "{covert_network} nodes", "China-nexus botnet SOHO edge"]
+  # 구조화 IoC 소스 (v4.1 추가): 정형 파일 직접 수집 — 추출 3단 검증 생략,
+  # 형식 검증만 수행. Vetting에서 structured_feed_origin 가점 대상.
+  structured_ioc_sources:
+    - {id: certfr_ioc,  name: CERT-FR IoC (MISP),   type: misp_download, url: "https://www.cert.ssi.gouv.fr/ioc/", formats: [misp_json, misp_csv]}
+      # SNORT/YARA 룰 동봉 — 룰은 iocs가 아닌 별도 rules/ 디렉토리에 저장
+    - {id: volexity_gh, name: Volexity threat-intel, type: github_repo, repo: "volexity/threat-intel", parse: per_post_folder}
+      # 폴더 규격: YYYY-MM-DD Title/{indicators.csv, snort.rules, yara.yar}
+    - {id: eset_gh,     name: ESET malware-ioc,      type: github_repo, repo: "eset/malware-ioc", parse: per_campaign_folder}
+    - {id: unit42_gh,   name: Unit 42 iocs,          type: github_repo, repo: "pan-unit42/iocs", parse: per_report_file}
+      # unit42 RSS(비정형)와 동일 사건 중복 발생 — source_url 기준 사건 병합 필수
+    - {id: jpcert_gh,   name: JPCERT/CC IoC repos,   type: github_org,  org: "JPCERTCC", repos: [Contagious-Interview-IoCs, phishurl-list], parse: per_repo}
+  # 2차 확장 백로그 (2주 측정 후 결정 — 판단 지표: 소스별 중복률, 유일 출처 기여율):
+  #   cert_ua, sentinellabs, checkpoint_research, ms_threat_intel
+  ioc_feeds:
+    threatfox: {enabled: true, window_days: 1}
+    malwarebazaar: {enabled: true, tags_from_watchlist: true}
+    otx: {enabled: true, subscribe_pulses_by_watchlist: true}
+    urlhaus: {enabled: true, role: lifecycle_only}   # 용도③ 전용
+
+collection:
+  window_hours: 48
+  language: [ko, en]
+
+vetting:
+  thresholds: {t_high: 70, t_low: 40}
+  weights:
+    corroboration_2plus: 40
+    corroboration_1: 20
+    tier1_source: 25
+    structured_feed_origin: 30
+    explicit_c2_context: 15
+    kev_linked: 10
+    watchlist_bonus: {priority_1: 25, priority_2: 15, priority_3: 10}   # v4.2: 우선순위 차등. covert_network 연계 동일 적용
+    single_source_no_corr: -20
+  quarantine: {recheck_days: 7, recheck_interval_hours: 24}
+  daily_approve_cap: 200        # 초과분 자동 격리 + 알림
+  pending_block: true           # G3 미완료 IoC 배포 금지 (D6)
+
+deployment:
+  mode_initial: detect          # alert-only (D6)
+  promote_after_days: 7         # 무오탐 유예
+  ops_freeze_detect_only_days: 14  # 운영 개시 후 전량 탐지 고정 기간
+  ops_freeze: true              # v4.2: 개시 후 전량 detect 고정 스위치
+
+lifecycle:                      # expiry = last_seen + N (D10)
+  expiry_days: {ip: 30, url: 30, domain: 60, cert: 90, jarm: 90, ja3: 90}
+  relay_node_expiry_days: 14    # v4.2: ORB/봇넷 노드 IP — 회전·테이크다운으로 부패 빠름
+  hash_never_expires: true
+  grace_tier: {enabled: true, days: 60}   # 만료 후 로그 전용 탐지 룰 유지
+  cohort: {observation_window_days: 90, adjust_suggest_high_pct: 5, adjust_suggest_low_pct: 1, low_streak_months: 3, min_cohort_size: 30}
+
+report:
+  daily: {max_critical: 5, max_total: 20, format: markdown}
+  delivery: [file]              # email/slack은 Phase 4에서 활성화
+
+interest_profile:
+  industries: []
+  products: []
+  regions: [KR, Global]

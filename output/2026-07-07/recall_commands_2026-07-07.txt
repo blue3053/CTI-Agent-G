@@ -1,0 +1,1 @@
+delete domain test-extract-kimsuky.com

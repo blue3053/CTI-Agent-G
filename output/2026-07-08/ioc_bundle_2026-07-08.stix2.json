@@ -1,0 +1,13 @@
+{
+  "type": "bundle",
+  "id": "bundle--d829a4a5-330f-470f-a50f-d7357b285a55",
+  "objects": [
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--7acd2e58-bc92-49ea-b81d-e94f938ea8de",
+      "name": "CTI Auto Ingestion System",
+      "identity_class": "organization"
+    }
+  ]
+}
